@@ -1,19 +1,36 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>The Magic Key Adventure | 魔法鑰匙時空冒險</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Floppy's Treasure Hunt | Floppy 的尋寶大作戰</title>
   
-  <!-- 引入兒童易讀字體 Andika (單層 a 與 g) 與中文圓體 -->
+  <!-- 引入符合兒童識字習慣（單層 a 與 g）的圓潤無襯線字體 Andika 與 Fredoka -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 
   <style>
     /* ==========================================================================
-       1. 基礎設定與平板滿版鎖定 (100dvh, 防捲動, 觸控友善)
+       全域變數與兒童繪本風色票設定
        ========================================================================== */
+    :root {
+      --sky-top: #7DD3FC;
+      --sky-bottom: #E0F2FE;
+      --grass-light: #86EFAC;
+      --grass-main: #4ADE80;
+      --grass-dark: #16A34A;
+      --soil-light: #D97706;
+      --soil-dark: #92400E;
+      --warm-yellow: #FACC15;
+      --warm-orange: #FB923C;
+      --card-bg: #FFFBEB;
+      --text-dark: #1E293B;
+      --text-muted: #475569;
+      --shadow-soft: 0 10px 25px -5px rgba(22, 101, 52, 0.25);
+      --font-kids: 'Andika', 'Fredoka', 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -24,1071 +41,1111 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100dvh; /* 鎖定動態視窗高度，防止平板上下捲動 */
+      height: 100dvh; /* 鎖定單頁視窗高度，避免平板出現捲動條 */
       overflow: hidden;
-      font-family: 'Andika', 'Noto Sans TC', sans-serif;
-      background-color: #1e293b;
-      color: #1e293b;
-    }
-
-    #app {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100dvh;
-      max-width: 1024px;
-      margin: 0 auto;
-      background: #ffffff;
-      box-shadow: 0 0 30px rgba(0, 0, 0, 0.3);
-      position: relative;
-      overflow: hidden;
+      font-family: var(--font-kids);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 55%, var(--grass-light) 55%, var(--grass-main) 100%);
+      color: var(--text-dark);
     }
 
     /* ==========================================================================
-       2. 頂部進度列：魔法鑰匙能量寶石進度條
+       背景裝飾（雲朵與遠山）
+       ========================================================================== */
+    .scenery {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      animation: floatCloud linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+    .cloud-1 { width: 130px; height: 42px; top: 6%; left: -150px; animation-duration: 38s; }
+    .cloud-1::before { width: 60px; height: 60px; top: -28px; left: 20px; }
+    .cloud-1::after { width: 45px; height: 45px; top: -18px; left: 65px; }
+
+    .cloud-2 { width: 100px; height: 34px; top: 16%; left: -120px; animation-duration: 50s; animation-delay: 12s; opacity: 0.75; }
+    .cloud-2::before { width: 45px; height: 45px; top: -20px; left: 16px; }
+    .cloud-2::after { width: 35px; height: 35px; top: -14px; left: 50px; }
+
+    @keyframes floatCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 200px)); }
+    }
+
+    .hill {
+      position: absolute;
+      bottom: 35%;
+      border-radius: 50% 50% 0 0;
+      background: #A7F3D0;
+    }
+    .hill-1 { width: 55vw; height: 18vh; left: -10vw; }
+    .hill-2 { width: 65vw; height: 22vh; right: -15vw; background: #6EE7B7; }
+
+    /* ==========================================================================
+       主遊戲容器佈局 (Flexbox 垂直分配 100dvh)
+       ========================================================================== */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: clamp(10px, 2vh, 20px) clamp(14px, 3vw, 32px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* ==========================================================================
+       頂部狀態列：關卡骨頭進度條 & 音效開關
        ========================================================================== */
     .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 18px;
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(8px);
-      color: #fff;
-      z-index: 20;
-      min-height: 58px;
-    }
-
-    .stage-badge {
-      font-size: 1rem;
-      font-weight: 700;
-      background: #334155;
-      padding: 6px 14px;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(6px);
+      padding: 8px 18px;
       border-radius: 999px;
-      letter-spacing: 0.5px;
-      border: 2px solid #475569;
+      border: 4px solid #FDE047;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
     }
 
-    .gem-tracker {
+    .game-badge {
       display: flex;
       align-items: center;
       gap: 8px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+      color: #B45309;
     }
 
-    .gem-slot {
-      width: 32px;
-      height: 32px;
+    .bone-tracker {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 1.5vw, 14px);
+    }
+
+    .bone-slot {
+      width: clamp(36px, 5vw, 48px);
+      height: clamp(36px, 5vw, 48px);
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.15);
-      border: 2px dashed rgba(255, 255, 255, 0.4);
+      background: #F1F5F9;
+      border: 3px dashed #CBD5E1;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.1rem;
-      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    .gem-slot.collected {
-      background: radial-gradient(circle, #fde047 0%, #eab308 100%);
-      border: 2px solid #fef08a;
-      box-shadow: 0 0 12px #facc15;
-      transform: scale(1.15);
+    .bone-slot.collected {
+      background: #FEF08A;
+      border: 3px solid #EAB308;
+      transform: scale(1.12) rotate(-8deg);
+      box-shadow: 0 4px 10px rgba(234, 179, 8, 0.4);
+    }
+
+    .bone-slot svg {
+      width: 75%;
+      height: 75%;
+      opacity: 0.25;
+      filter: grayscale(100%);
+      transition: all 0.4s ease;
+    }
+
+    .bone-slot.collected svg {
+      opacity: 1;
+      filter: none;
     }
 
     /* ==========================================================================
-       3. 上半部：時空場景舞台區 (佔約 42% ~ 45%)
+       角色互動區：Floppy 小狗 + 語音喇叭大按鈕
        ========================================================================== */
-    .stage-viewport {
-      flex: 0 0 43%;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      transition: background 0.8s ease;
-      overflow: hidden;
-    }
-
-    /* 背景裝飾光暈與時空漩渦 */
-    .portal-ring {
-      position: absolute;
-      width: 280px;
-      height: 280px;
-      border-radius: 50%;
-      border: 6px dashed rgba(255, 255, 255, 0.25);
-      animation: spinSlow 24s linear infinite;
-      pointer-events: none;
-    }
-
-    @keyframes spinSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    /* 場景視覺主舞台 */
-    .scene-actors {
+    .floppy-stage {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 24px;
-      z-index: 5;
-      width: 100%;
-      max-width: 680px;
+      gap: clamp(12px, 3vw, 28px);
+      margin: clamp(4px, 1vh, 12px) 0;
     }
 
-    /* 魔法鑰匙發光動畫 */
-    .magic-key-wrapper {
-      cursor: pointer;
-      padding: 10px;
-      border-radius: 24px;
-      transition: transform 0.15s ease;
-      animation: floatKey 3s ease-in-out infinite;
+    .floppy-avatar {
+      width: clamp(95px, 15vh, 140px);
+      height: clamp(95px, 15vh, 140px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.15));
+      transition: transform 0.3s ease;
     }
 
-    .magic-key-wrapper:active {
-      transform: scale(0.92);
-    }
-
-    .magic-key-svg {
-      width: 110px;
-      height: 110px;
-      filter: drop-shadow(0 0 12px rgba(253, 224, 71, 0.8));
-      animation: keyGlow 2s ease-in-out infinite alternate;
-    }
-
-    @keyframes keyGlow {
-      0% { filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.6)); transform: scale(1); }
-      100% { filter: drop-shadow(0 0 24px rgba(254, 240, 138, 1)); transform: scale(1.06); }
-    }
-
-    @keyframes floatKey {
-      0%, 100% { transform: translateY(0px) rotate(-6deg); }
-      50% { transform: translateY(-10px) rotate(4deg); }
-    }
-
-    /* 小狗 Floppy 與場景道具容器 */
-    .character-card {
-      background: rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(6px);
-      border: 3px solid rgba(255, 255, 255, 0.45);
-      border-radius: 24px;
-      padding: 12px 18px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-    }
-
-    .floppy-bounce {
-      animation: floppyJump 2.2s ease-in-out infinite;
+    .floppy-avatar.happy-jump {
+      animation: floppyJump 0.7s ease-in-out 2;
     }
 
     @keyframes floppyJump {
-      0%, 100% { transform: translateY(0); }
-      40% { transform: translateY(-8px); }
-      60% { transform: translateY(0); }
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      30% { transform: translateY(-22px) rotate(-6deg); }
+      60% { transform: translateY(-10px) rotate(6deg); }
     }
 
-    .scene-visual-box {
-      font-size: 3.4rem;
-      line-height: 1.2;
-      text-align: center;
-      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+    /* 搖尾巴動畫 */
+    .floppy-tail {
+      transform-origin: 28px 76px;
+      animation: wagTail 0.6s ease-in-out infinite alternate;
+    }
+    .floppy-avatar.happy-jump .floppy-tail {
+      animation-duration: 0.15s;
     }
 
-    .scene-caption {
-      margin-top: 6px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #ffffff;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    @keyframes wagTail {
+      from { transform: rotate(-12deg); }
+      to { transform: rotate(22deg); }
     }
 
-    /* ==========================================================================
-       4. 下半部：故事對話框與互動答題區 (佔約 55% ~ 57%)
-       ========================================================================== */
-    .story-panel {
-      flex: 1;
-      background: #f8fafc;
-      border-top-left-radius: 28px;
-      border-top-right-radius: 28px;
-      margin-top: -18px;
-      z-index: 10;
-      padding: 18px 22px 20px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
-    }
-
-    /* 故事短文卡片與朗讀按鈕 */
-    .story-box {
-      background: #ffffff;
-      border: 3px solid #e2e8f0;
-      border-radius: 20px;
-      padding: 14px 18px;
+    /* 語音對話氣泡與喇叭按鈕 */
+    .speech-panel {
+      background: #FFFFFF;
+      border: 4px solid #38BDF8;
+      border-radius: 28px;
+      padding: clamp(10px, 1.8vh, 18px) clamp(16px, 2.5vw, 28px);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      box-shadow: 0 4px 10px rgba(148, 163, 184, 0.15);
+      gap: clamp(12px, 2vw, 20px);
+      box-shadow: 0 10px 20px rgba(2, 132, 199, 0.15);
+      position: relative;
     }
 
-    .story-text {
-      font-size: clamp(1.25rem, 2.5vw, 1.55rem);
-      line-height: 1.6;
-      color: #0f172a;
-      margin: 0;
-      font-weight: 400;
+    .speech-panel::before {
+      content: '';
+      position: absolute;
+      left: -16px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 12px 16px 12px 0;
+      border-style: solid;
+      border-color: transparent #38BDF8 transparent transparent;
     }
 
-    .story-text strong {
-      color: #2563eb;
-      font-weight: 700;
-    }
-
-    /* 語音朗讀按鈕 (高度 >= 64px，觸控友善) */
-    .btn-read {
-      flex-shrink: 0;
-      min-width: 68px;
-      height: 68px;
-      border-radius: 18px;
+    .btn-speak {
+      min-width: 72px;
+      min-height: 72px;
+      padding: 12px 22px;
+      border-radius: 22px;
       border: none;
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-      color: #ffffff;
-      font-size: 1.6rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 5px 0 #1d4ed8;
-      transition: transform 0.1s ease;
-    }
-
-    .btn-read span {
-      font-size: 0.75rem;
+      background: linear-gradient(180deg, #FACC15 0%, #F59E0B 100%);
+      box-shadow: 0 6px 0 #B45309, 0 10px 18px rgba(180, 83, 9, 0.3);
+      color: #451A03;
+      font-family: var(--font-kids);
       font-weight: 700;
-      margin-top: 2px;
-    }
-
-    .btn-read:active {
-      transform: translateY(4px) scale(0.96);
-      box-shadow: 0 1px 0 #1d4ed8;
-    }
-
-    /* 任務問題提示區 */
-    .question-area {
-      text-align: center;
-      margin: 8px 0;
-    }
-
-    .question-prompt {
-      font-size: clamp(1.2rem, 2.3vw, 1.45rem);
-      font-weight: 700;
-      color: #334155;
-      line-height: 1.5;
-      margin: 0;
-    }
-
-    .blank-slot {
-      display: inline-block;
-      min-width: 110px;
-      padding: 0 12px;
-      border-bottom: 4px solid #f59e0b;
-      color: #d97706;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    /* ==========================================================================
-       5. 互動選項按鈕區 (所有按鈕高度 >= 64px，無 Hover，明確 :active 回饋)
-       ========================================================================== */
-    .options-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      width: 100%;
-    }
-
-    .options-grid.single-col {
-      grid-template-columns: 1fr;
-    }
-
-    .btn-option {
-      min-height: 68px; /* 嚴格大於 64px */
-      padding: 12px 16px;
-      font-family: 'Andika', 'Noto Sans TC', sans-serif;
-      font-size: clamp(1.2rem, 2.2vw, 1.45rem);
-      font-weight: 700;
-      color: #1e293b;
-      background: #ffffff;
-      border: 3px solid #cbd5e1;
-      border-radius: 18px;
-      box-shadow: 0 5px 0 #cbd5e1;
-      cursor: pointer;
+      font-size: clamp(1.1rem, 2.2vw, 1.4rem);
       display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      transition: transform 0.1s ease, background-color 0.2s ease;
-    }
-
-    .btn-option:active {
-      transform: translateY(4px) scale(0.97);
-      box-shadow: 0 1px 0 #cbd5e1;
-    }
-
-    /* 答對與答錯狀態樣式 */
-    .btn-option.correct {
-      background: #22c55e;
-      border-color: #16a34a;
-      box-shadow: 0 5px 0 #15803d;
-      color: #ffffff;
-    }
-
-    .btn-option.wrong {
-      background: #fee2e2;
-      border-color: #ef4444;
-      box-shadow: 0 5px 0 #dc2626;
-      color: #b91c1c;
-      animation: shakeBtn 0.35s ease;
-    }
-
-    @keyframes shakeBtn {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-6px); }
-      75% { transform: translateX(6px); }
-    }
-
-    /* 關卡 4：句子排序 (Sentence Builder) 專用樣式 */
-    .sentence-builder-box {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      width: 100%;
-    }
-
-    .sentence-slots {
-      min-height: 68px;
-      background: #eff6ff;
-      border: 3px dashed #60a5fa;
-      border-radius: 18px;
-      padding: 8px 14px;
-      display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
       gap: 10px;
-    }
-
-    .word-tiles-pool {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-    }
-
-    .btn-word-tile {
-      min-height: 66px;
-      font-family: 'Andika', sans-serif;
-      font-size: 1.3rem;
-      font-weight: 700;
-      background: #fef3c7;
-      border: 3px solid #f59e0b;
-      box-shadow: 0 5px 0 #d97706;
-      color: #92400e;
-      border-radius: 16px;
       cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
 
-    .btn-word-tile:active {
-      transform: translateY(4px) scale(0.96);
-      box-shadow: 0 1px 0 #d97706;
+    .btn-speak:active {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 #B45309, 0 4px 8px rgba(180, 83, 9, 0.3);
     }
 
-    .btn-word-tile.used {
+    .btn-speak.speaking {
+      animation: pulseSpeaker 0.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseSpeaker {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .prompt-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .prompt-sub {
+      font-size: clamp(0.85rem, 1.6vw, 1.05rem);
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .prompt-main {
+      font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+      font-weight: 700;
+      color: #0369A1;
+      letter-spacing: 0.5px;
+    }
+
+    /* ==========================================================================
+       尋寶草叢卡片區 (3 個大型平板觸控卡片)
+       ========================================================================== */
+    .treasure-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(12px, 2.5vw, 28px);
+      flex: 1;
+      max-height: 48vh;
+      align-items: stretch;
+      padding: 4px 0;
+    }
+
+    .bush-card {
+      position: relative;
+      background: var(--card-bg);
+      border: 5px solid #22C55E;
+      border-radius: 32px;
+      box-shadow: 0 10px 0 #15803D, var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(12px, 2vh, 22px) 12px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.2s ease;
+      min-height: 160px;
+    }
+
+    .bush-card:active {
+      transform: translateY(6px);
+      box-shadow: 0 4px 0 #15803D, 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    /* 卡片頂部的裝飾草叢邊緣 */
+    .bush-top-decor {
+      position: absolute;
+      top: -6px;
+      left: 0;
+      right: 0;
+      height: 22px;
+      background: repeating-radial-gradient(circle at 20px 0, #22C55E 0, #22C55E 18px, transparent 19px);
       opacity: 0.35;
       pointer-events: none;
     }
 
-    .built-chip {
-      padding: 10px 16px;
-      background: #3b82f6;
-      color: #fff;
-      border-radius: 14px;
-      font-size: 1.25rem;
+    /* 單字圖片/Emoji 容器 */
+    .card-illustration {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(3.4rem, 9vh, 5.5rem);
+      line-height: 1;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.12));
+      transition: transform 0.3s ease;
+    }
+
+    /* 泥土堆底座與單字牌 */
+    .soil-word-plate {
+      width: 92%;
+      background: linear-gradient(180deg, #FEF3C7 0%, #FDE68A 100%);
+      border: 3px solid #D97706;
+      border-radius: 20px;
+      padding: clamp(6px, 1.2vh, 12px) 8px;
+      text-align: center;
+      box-shadow: 0 4px 0 #B45309;
+    }
+
+    .word-label {
+      font-family: 'Andika', sans-serif; /* 確保單層 a 與 g */
+      font-size: clamp(1.8rem, 4.5vw, 2.8rem);
       font-weight: 700;
-      cursor: pointer;
+      color: #1E293B;
+      letter-spacing: 1px;
+      line-height: 1.1;
+    }
+
+    /* 答錯時的左右搖晃動畫 */
+    .bush-card.wrong-shake {
+      animation: cardShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      border-color: #F87171;
+      background: #FEF2F2;
+    }
+
+    @keyframes cardShake {
+      10%, 90% { transform: translate3d(-4px, 0, 0) rotate(-1deg); }
+      20%, 80% { transform: translate3d(7px, 0, 0) rotate(2deg); }
+      30%, 50%, 70% { transform: translate3d(-9px, 0, 0) rotate(-2deg); }
+      40%, 60% { transform: translate3d(9px, 0, 0) rotate(2deg); }
+    }
+
+    /* 答對時的草叢撥開與黃金骨頭彈出覆蓋層 */
+    .treasure-reveal {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, #FEF08A 0%, #FDE047 65%, #FACC15 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.5);
+      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 5;
+    }
+
+    .bush-card.correct-found .treasure-reveal {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .treasure-reveal svg {
+      width: clamp(70px, 13vh, 110px);
+      height: clamp(70px, 13vh, 110px);
+      animation: bounceTreasure 0.8s ease infinite alternate;
+    }
+
+    @keyframes bounceTreasure {
+      from { transform: translateY(4px) rotate(-6deg) scale(0.96); }
+      to { transform: translateY(-8px) rotate(6deg) scale(1.06); }
+    }
+
+    .treasure-tag {
+      background: #FFFFFF;
+      color: #B45309;
+      font-weight: 700;
+      font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+      padding: 4px 16px;
+      border-radius: 999px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12);
     }
 
     /* ==========================================================================
-       6. 過關回饋彈窗 (自製 Message Box，絕不使用 alert)
+       底部引導提示列
        ========================================================================== */
-    .feedback-overlay {
-      position: absolute;
+    .footer-hint {
+      text-align: center;
+      font-size: clamp(0.9rem, 1.8vw, 1.1rem);
+      font-weight: 700;
+      color: #14532D;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 6px 16px;
+      border-radius: 999px;
+      align-self: center;
+    }
+
+    /* ==========================================================================
+       開始畫面 & 通關魔法鑰匙慶祝彈窗 (Overlays)
+       ========================================================================== */
+    .overlay-screen {
+      position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(4px);
       z-index: 50;
-      display: none;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(8px);
+      display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      transition: opacity 0.35s ease;
     }
 
-    .feedback-overlay.show {
-      display: flex;
-      animation: fadeIn 0.25s ease;
+    .overlay-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .feedback-card {
-      background: #ffffff;
-      border-radius: 28px;
-      padding: 28px 24px;
-      max-width: 520px;
+    .modal-box {
+      background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%);
+      border: 6px solid #F59E0B;
+      border-radius: 36px;
+      padding: clamp(24px, 4vh, 40px) clamp(24px, 5vw, 48px);
+      max-width: 580px;
       width: 100%;
       text-align: center;
-      border: 4px solid #facc15;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-      animation: popUp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
     }
 
-    @keyframes popUp {
-      from { transform: scale(0.85); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
+    .modal-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.8rem, 4.5vw, 2.7rem);
+      color: #B45309;
+      margin: 0;
+      line-height: 1.15;
     }
 
-    .feedback-emoji {
-      font-size: 4rem;
-      margin-bottom: 8px;
-    }
-
-    .feedback-title {
-      font-size: 1.65rem;
+    .modal-subtitle {
+      font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+      color: #475569;
+      margin: 0;
       font-weight: 700;
-      color: #16a34a;
-      margin: 0 0 10px;
     }
 
-    .feedback-text {
-      font-size: 1.3rem;
-      line-height: 1.6;
-      color: #334155;
-      margin: 0 0 22px;
+    /* 魔法鑰匙發光旋轉特效 */
+    .magic-key-stage {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .btn-next {
-      width: 100%;
-      min-height: 68px;
-      border-radius: 20px;
+    .magic-aura {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.9) 0%, rgba(56, 189, 248, 0.4) 55%, transparent 75%);
+      animation: spinAura 6s linear infinite, pulseAura 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes spinAura {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseAura {
+      from { transform: scale(0.95); opacity: 0.8; }
+      to { transform: scale(1.18); opacity: 1; }
+    }
+
+    .magic-key-svg {
+      position: relative;
+      z-index: 2;
+      width: 115px;
+      height: 115px;
+      filter: drop-shadow(0 0 16px #FACC15);
+      animation: keyFloatSpin 2.8s ease-in-out infinite;
+    }
+
+    @keyframes keyFloatSpin {
+      0%, 100% { transform: translateY(0) rotate(-10deg) scale(1); }
+      50% { transform: translateY(-12px) rotate(12deg) scale(1.08); }
+    }
+
+    .btn-primary-big {
+      min-width: 220px;
+      min-height: 72px;
+      padding: 16px 36px;
+      border-radius: 999px;
       border: none;
-      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-      color: #ffffff;
-      font-family: 'Andika', 'Noto Sans TC', sans-serif;
-      font-size: 1.4rem;
+      background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+      box-shadow: 0 7px 0 #14532D, 0 12px 24px rgba(20, 83, 45, 0.35);
+      color: #FFFFFF;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.3rem, 2.8vw, 1.7rem);
       font-weight: 700;
-      box-shadow: 0 6px 0 #15803d;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
 
-    .btn-next:active {
-      transform: translateY(4px) scale(0.97);
-      box-shadow: 0 2px 0 #15803d;
+    .btn-primary-big:active {
+      transform: translateY(6px);
+      box-shadow: 0 1px 0 #14532D;
     }
 
-    /* 直向平板與小螢幕自適應微調 */
+    /* ==========================================================================
+       平板直向或窄螢幕自適應調整
+       ========================================================================== */
     @media (max-width: 680px) {
-      .options-grid {
-        grid-template-columns: 1fr;
+      .floppy-stage {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .speech-panel::before {
+        display: none;
+      }
+      .treasure-grid {
         gap: 10px;
+        max-height: 44vh;
       }
-      .word-tiles-pool {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      .stage-viewport {
-        flex: 0 0 38%;
+      .bush-card {
+        border-radius: 22px;
+        border-width: 4px;
       }
     }
   </style>
 </head>
 <body>
 
-<div id="app">
-  <!-- 頂部進度列：關卡名稱 + 5 顆魔法寶石進度條 -->
-  <header class="top-bar">
-    <div class="stage-badge" id="stageTitleBadge">Prologue: The Magic Key</div>
-    <div class="gem-tracker" aria-label="Magic Gems Progress">
-      <div class="gem-slot" id="gem-0">💎</div>
-      <div class="gem-slot" id="gem-1">💎</div>
-      <div class="gem-slot" id="gem-2">💎</div>
-      <div class="gem-slot" id="gem-3">💎</div>
-      <div class="gem-slot" id="gem-4">💎</div>
-    </div>
-  </header>
+  <!-- 背景繪本風景層 -->
+  <div class="scenery" aria-hidden="true">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="hill hill-1"></div>
+    <div class="hill hill-2"></div>
+  </div>
 
-  <!-- 上半部：時空場景舞台區 (43%) -->
-  <section class="stage-viewport" id="stageViewport">
-    <div class="portal-ring"></div>
-    
-    <div class="scene-actors">
-      <!-- 內嵌 SVG：發光的魔法鑰匙 (點擊也可觸發閃亮音效與朗讀) -->
-      <div class="magic-key-wrapper" id="magicKeyBtn" title="Tap the Magic Key!">
-        <svg class="magic-key-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="goldGrad" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FEF08A"/>
-              <stop offset="50%" stop-color="#FACC15"/>
-              <stop offset="100%" stop-color="#CA8A04"/>
-            </linearGradient>
-          </defs>
-          <!-- 鑰匙光環 -->
-          <circle cx="42" cy="42" r="24" stroke="url(#goldGrad)" stroke-width="9" fill="rgba(254, 240, 138, 0.25)"/>
-          <circle cx="42" cy="42" r="10" stroke="#FEF9C3" stroke-width="3"/>
-          <!-- 鑰匙柄身 -->
-          <path d="M59 59L98 98" stroke="url(#goldGrad)" stroke-width="11" stroke-linecap="round"/>
-          <!-- 鑰匙齒痕 -->
-          <path d="M82 82L94 70" stroke="url(#goldGrad)" stroke-width="9" stroke-linecap="round"/>
-          <path d="M93 93L106 80" stroke="url(#goldGrad)" stroke-width="9" stroke-linecap="round"/>
-          <!-- 魔法星星閃光 -->
-          <path d="M22 14L24 20L30 22L24 24L22 30L20 24L14 22L20 20L22 14Z" fill="#FFFFFF"/>
-          <path d="M96 32L98 37L103 39L98 41L96 46L94 41L89 39L94 37L96 32Z" fill="#FEF08A"/>
-        </svg>
+  <!-- 主遊戲畫面 -->
+  <main class="app-container">
+    <!-- 頂部：遊戲標題與 5 根黃金骨頭進度條 -->
+    <header class="top-bar">
+      <div class="game-badge">
+        <span>🐾</span>
+        <span>Floppy's Treasure Hunt</span>
       </div>
 
-      <!-- 內嵌 SVG：小狗 Floppy 頭像 -->
-      <div class="character-card floppy-bounce">
-        <svg width="78" height="78" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-          <!-- 垂下的耳朵 -->
-          <ellipse cx="22" cy="54" rx="12" ry="22" transform="rotate(15 22 54)" fill="#92400E"/>
-          <ellipse cx="78" cy="54" rx="12" ry="22" transform="rotate(-15 78 54)" fill="#92400E"/>
-          <!-- 臉部 -->
-          <circle cx="50" cy="50" r="30" fill="#D97706"/>
-          <!-- 淺色口鼻區 -->
-          <ellipse cx="50" cy="60" rx="17" ry="13" fill="#FDE68A"/>
+      <div class="bone-tracker" id="boneTracker" aria-label="尋寶進度">
+        <!-- 由 JS 動態生成 5 個骨頭收集槽 -->
+      </div>
+    </header>
+
+    <!-- 中上：Floppy 小狗角色與語音喇叭按鈕 -->
+    <section class="floppy-stage">
+      <!-- 內嵌 SVG：可愛的棕色垂耳小狗 Floppy -->
+      <div class="floppy-avatar" id="floppyAvatar" role="img" aria-label="小狗 Floppy">
+        <svg viewBox="0 0 140 140" width="100%" height="100%">
+          <!-- 搖擺的尾巴 -->
+          <path class="floppy-tail" d="M 32 82 Q 10 62 18 46 Q 28 54 38 76 Z" fill="#B45309" stroke="#78350F" stroke-width="3" stroke-linejoin="round"/>
+          <!-- 後腿與身體 -->
+          <ellipse cx="64" cy="96" rx="34" ry="26" fill="#D97706" stroke="#78350F" stroke-width="3.5"/>
+          <!-- 紅色項圈 -->
+          <path d="M 52 72 Q 74 84 94 70" fill="none" stroke="#EF4444" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="82" cy="79" r="5" fill="#FACC15" stroke="#B45309" stroke-width="2"/>
+          <!-- 前腳 -->
+          <rect x="52" y="108" width="14" height="22" rx="7" fill="#D97706" stroke="#78350F" stroke-width="3"/>
+          <rect x="76" y="108" width="14" height="22" rx="7" fill="#D97706" stroke="#78350F" stroke-width="3"/>
+          <!-- 頭部 -->
+          <circle cx="84" cy="52" r="30" fill="#F59E0B" stroke="#78350F" stroke-width="3.5"/>
+          <!-- 淺色口鼻部 -->
+          <ellipse cx="98" cy="60" rx="16" ry="13" fill="#FEF3C7"/>
+          <!-- 垂耳（左耳在後，右耳在前） -->
+          <path d="M 64 34 Q 44 46 48 74 Q 58 78 66 56 Z" fill="#92400E" stroke="#78350F" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M 86 32 Q 108 42 108 72 Q 96 76 86 54 Z" fill="#92400E" stroke="#78350F" stroke-width="3" stroke-linejoin="round"/>
           <!-- 眼睛 -->
-          <circle cx="39" cy="44" r="4.5" fill="#1E293B"/>
-          <circle cx="61" cy="44" r="4.5" fill="#1E293B"/>
-          <circle cx="40.5" cy="42.5" r="1.5" fill="#FFFFFF"/>
-          <circle cx="62.5" cy="42.5" r="1.5" fill="#FFFFFF"/>
-          <!-- 鼻子與微笑 -->
-          <ellipse cx="50" cy="54" rx="6" ry="4" fill="#1E293B"/>
-          <path d="M43 63Q50 70 57 63" stroke="#1E293B" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <circle cx="84" cy="46" r="4.2" fill="#1E293B"/>
+          <circle cx="85.5" cy="44.5" r="1.5" fill="#FFFFFF"/>
+          <circle cx="101" cy="46" r="4.2" fill="#1E293B"/>
+          <circle cx="102.5" cy="44.5" r="1.5" fill="#FFFFFF"/>
+          <!-- 黑鼻子與微笑嘴巴 -->
+          <ellipse cx="106" cy="56" rx="6" ry="4.5" fill="#1E293B"/>
+          <path d="M 94 64 Q 100 71 107 64" fill="none" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>
+          <!-- 可愛小舌頭 -->
+          <path d="M 99 67 Q 102 75 105 67" fill="#FB7185"/>
         </svg>
-        <span class="scene-caption">Floppy</span>
       </div>
 
-      <!-- 動態場景元素 (依關卡變化) -->
-      <div class="character-card" id="scenePropCard">
-        <div class="scene-visual-box" id="sceneVisualEmoji">🏠🔑✨</div>
-        <span class="scene-caption" id="sceneCaptionText">Biff & Chip's Room</span>
+      <!-- 語音提示與大喇叭重播按鈕 -->
+      <div class="speech-panel">
+        <button type="button" class="btn-speak" id="btnRepeatAudio" aria-label="再聽一次發音">
+          <span style="font-size: 1.6em;">🔊</span>
+          <span>再聽一次</span>
+        </button>
+
+        <div class="prompt-text">
+          <span class="prompt-sub" id="levelIndicator">關卡 1 / 5 ・ 聽聽看 Floppy 在找什麼？</span>
+          <span class="prompt-main" id="promptMessage">Tap a bush to dig!</span>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 下半部：故事對話框與互動選項區 (57%) -->
-  <main class="story-panel">
-    <!-- 故事短文 + 朗讀按鈕 -->
-    <div class="story-box">
-      <p class="story-text" id="storyTextDisplay">
-        Biff and Chip were in the room. Suddenly, <strong>the magic key began to glow!</strong>
-      </p>
-      <button class="btn-read" id="readAloudBtn" type="button" aria-label="Read Aloud">
-        🔊
-        <span>Read</span>
-      </button>
-    </div>
+    <!-- 中下：3 個大型互動草叢卡片 -->
+    <section class="treasure-grid" id="treasureGrid" aria-label="草叢尋寶區">
+      <!-- 由 JS 動態生成 3 張單字草叢卡片 -->
+    </section>
 
-    <!-- 任務題目區 -->
-    <div class="question-area">
-      <p class="question-prompt" id="questionPromptDisplay">
-        Tap the glowing magic key to start the adventure!
-      </p>
-    </div>
-
-    <!-- 動態互動區 (選擇題 / 句子重組 / 開始按鈕) -->
-    <div id="interactionContainer"></div>
+    <!-- 底部提示 -->
+    <footer class="footer-hint" id="footerHint">
+      💡 點擊喇叭聽發音，幫 Floppy 找出藏著黃金骨頭的草叢吧！
+    </footer>
   </main>
 
-  <!-- 過關獎勵與劇情推進彈窗 -->
-  <div class="feedback-overlay" id="feedbackOverlay">
-    <div class="feedback-card">
-      <div class="feedback-emoji" id="feedbackEmoji">💎✨</div>
-      <h2 class="feedback-title" id="feedbackTitle">Great Job!</h2>
-      <p class="feedback-text" id="feedbackMessage">You found a Magic Gem!</p>
-      <button class="btn-next" id="nextStageBtn" type="button">Continue Adventure ➔</button>
+  <!-- 開始遊戲遮罩（確保平板瀏覽器取得第一次觸控手勢以解鎖語音與音效） -->
+  <div class="overlay-screen" id="startOverlay">
+    <div class="modal-box">
+      <div style="font-size: 4rem; line-height: 1;">🐶🦴🗝️</div>
+      <h1 class="modal-title">Floppy's Treasure Hunt<br><span style="font-size: 0.65em; color: #15803D;">Floppy 的尋寶大作戰</span></h1>
+      <p class="modal-subtitle">
+        聽一聽自然發音（Phonics），幫小狗 Floppy 找出 5 根黃金骨頭與神秘的魔法鑰匙！
+      </p>
+      <button type="button" class="btn-primary-big" id="btnStartGame">
+        <span>▶️</span>
+        <span>開始尋寶 (Start)</span>
+      </button>
     </div>
   </div>
-</div>
 
-<script>
-/**
- * ============================================================================
- * 【關卡劇本資料區 STORY_STAGES】
- * ----------------------------------------------------------------------------
- * 教師或開發者可直接修改此陣列，或依相同格式新增《牛津閱讀樹》新關卡：
- * - id: 關卡編號
- * - type: 關卡互動類型 ('intro' 序章 | 'choice' 選擇題 | 'builder' 句子排序 | 'ending' 終章)
- * - title: 頂部顯示的關卡標題
- * - bgGradient: 上半部時空舞台的背景 CSS 漸層
- * - sceneEmoji: 場景視覺主圖示 (支援 Emoji 或自訂 SVG)
- * - sceneLabel: 場景圖示下方的英文標籤
- * - storyText: 故事短文 (支援 <strong> 標記核心句型)
- * - readText: 語音朗讀機唸出的純英文句子
- * - question: 任務問題提示
- * - options: 選擇題選項陣列 (type 為 'choice' 時使用)
- * - words: 打亂的單字陣列 (type 為 'builder' 時使用)
- * - answer: 正確答案 (字串)
- * - feedbackTitle: 答對彈窗標題
- * - feedback: 答對後的劇情推進語 (同時會自動朗讀)
- * - rewardGemIndex: 過關後點亮的寶石索引 (0 ~ 4)
- * ============================================================================
- */
-const STORY_STAGES = [
-  {
-    id: 0,
-    type: 'intro',
-    title: 'Prologue: The Magic Key',
-    bgGradient: 'linear-gradient(135deg, #312e81 0%, #4f46e5 50%, #7c3aed 100%)',
-    sceneEmoji: '🏠🔑✨',
-    sceneLabel: "The Bedroom",
-    storyText: 'Biff and Chip looked at the box. Suddenly, <strong>the magic key began to glow!</strong>',
-    readText: 'Biff and Chip looked at the box. Suddenly, the magic key began to glow!',
-    question: 'What is happening to the magic key?',
-    options: ['✨ Touch the Magic Key! (啟動魔法鑰匙)'],
-    answer: '✨ Touch the Magic Key! (啟動魔法鑰匙)',
-    feedbackTitle: 'Whoosh! Time Travel!',
-    feedback: 'The magic key pulled Biff, Chip, and Floppy into a new world!',
-    rewardGemIndex: 0
-  },
-  {
-    id: 1,
-    type: 'choice',
-    title: 'Stage 1: Land of the Dinosaurs',
-    bgGradient: 'linear-gradient(135deg, #065f46 0%, #10b981 55%, #84cc16 100%)',
-    sceneEmoji: '🦕🌴🌋',
-    sceneLabel: 'Dinosaur Jungle',
-    storyText: 'Biff and Chip went to a hot jungle. A big dinosaur <strong>______</strong> at Floppy!',
-    readText: 'Biff and Chip went to a hot jungle. A big dinosaur looked at Floppy!',
-    question: 'Choose the right past-tense verb (選擇正確的過去式動詞):',
-    options: ['looked', 'sleeping', 'banana'],
-    answer: 'looked',
-    feedbackTitle: 'Roar! Well Done!',
-    feedback: 'A big dinosaur looked at Floppy, and Floppy ran behind a big tree!',
-    rewardGemIndex: 1
-  },
-  {
-    id: 2,
-    type: 'choice',
-    title: 'Stage 2: The Pirate Adventure',
-    bgGradient: 'linear-gradient(135deg, #0369a1 0%, #0284c7 50%, #f59e0b 100%)',
-    sceneEmoji: '🏴‍☠️⛵📦💰',
-    sceneLabel: 'Pirate Ship',
-    storyText: 'Look at the pirates! They hid the gold treasure <strong>______</strong> the big wooden box.',
-    readText: 'Look at the pirates! They hid the gold treasure inside the big wooden box.',
-    question: 'Where is the treasure? (寶藏在箱子的哪裡？)',
-    options: ['inside', 'sky', 'jumped'],
-    answer: 'inside',
-    feedbackTitle: 'Ahoy! Treasure Found!',
-    feedback: 'The pirates hid the treasure inside the box, and a shining gem popped out!',
-    rewardGemIndex: 2
-  },
-  {
-    id: 3,
-    type: 'choice',
-    title: 'Stage 3: The Dragon Castle',
-    bgGradient: 'linear-gradient(135deg, #581c87 0%, #7e22ce 50%, #db2777 100%)',
-    sceneEmoji: '🏰🐉🔥',
-    sceneLabel: 'Old Castle',
-    storyText: 'They went to an old castle. A little dragon blew smoke, so <strong>Floppy hid under a table.</strong>',
-    readText: 'They went to an old castle. A little dragon blew smoke, so Floppy hid under a table.',
-    question: 'Why did Floppy hide under the table? (小狗為什麼躲在桌子下？)',
-    options: [
-      'A dragon blew smoke.',
-      'He wanted to eat cake.',
-      'He went to sleep.'
-    ],
-    answer: 'A dragon blew smoke.',
-    feedbackTitle: 'Brave Floppy!',
-    feedback: 'The little dragon was friendly! It gave Chip a purple Magic Gem.',
-    rewardGemIndex: 3
-  },
-  {
-    id: 4,
-    type: 'builder',
-    title: 'Stage 4: Village in Space',
-    bgGradient: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #3b82f6 100%)',
-    sceneEmoji: '🚀🪐👨‍🚀⭐',
-    sceneLabel: 'Outer Space',
-    storyText: 'Now they were on the moon! Build the sentence to help Floppy get in the spaceship.',
-    readText: 'Floppy jumped into the rocket.',
-    question: 'Tap the words in order (依序點擊單字拼出正確句子):',
-    words: ['into', 'Floppy', 'the rocket.', 'jumped'],
-    answer: 'Floppy jumped into the rocket.',
-    feedbackTitle: '3, 2, 1... Blast Off!',
-    feedback: 'Floppy jumped into the rocket! We have all five Magic Gems now!',
-    rewardGemIndex: 4
-  },
-  {
-    id: 5,
-    type: 'ending',
-    title: 'Epilogue: Home Again!',
-    bgGradient: 'linear-gradient(135deg, #b45309 0%, #f59e0b 50%, #fde047 100%)',
-    sceneEmoji: '🏠🔑🎉🏆',
-    sceneLabel: 'Safe at Home',
-    storyText: 'The magic key glowed again. They were back in the bedroom. <strong>"What an adventure!"</strong> said Biff.',
-    readText: 'The magic key glowed again. They were back in the bedroom. What an adventure! said Biff.',
-    question: '⭐⭐⭐⭐⭐ Amazing! You collected all 5 Magic Gems!',
-    options: ['🔄 Play Again (再玩一次時空冒險)'],
-    answer: 'RESTART',
-    feedbackTitle: 'Congratulations!',
-    feedback: 'You finished The Magic Key Adventure!',
-    rewardGemIndex: 4
-  }
-];
+  <!-- 通關慶祝遮罩：魔法鑰匙 (The Magic Key) 彩蛋 -->
+  <div class="overlay-screen hidden" id="winOverlay">
+    <div class="modal-box">
+      <div class="magic-key-stage">
+        <div class="magic-aura"></div>
+        <!-- 內嵌 SVG：《牛津閱讀樹》發光魔法鑰匙 -->
+        <svg class="magic-key-svg" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FEF08A"/>
+              <stop offset="45%" stop-color="#FACC15"/>
+              <stop offset="100%" stop-color="#D97706"/>
+            </linearGradient>
+          </defs>
+          <!-- 鑰匙環 -->
+          <circle cx="38" cy="60" r="24" fill="none" stroke="url(#goldGrad)" stroke-width="10"/>
+          <circle cx="38" cy="60" r="12" fill="none" stroke="#FEF9C3" stroke-width="3"/>
+          <!-- 鑰匙柄 -->
+          <rect x="58" y="54" width="48" height="12" rx="6" fill="url(#goldGrad)"/>
+          <!-- 鑰匙齒 -->
+          <rect x="82" y="64" width="9" height="16" rx="3" fill="url(#goldGrad)"/>
+          <rect x="96" y="64" width="9" height="20" rx="3" fill="url(#goldGrad)"/>
+          <!-- 魔法星芒 -->
+          <path d="M 38 14 L 41 24 L 51 27 L 41 30 L 38 40 L 35 30 L 25 27 L 35 24 Z" fill="#38BDF8"/>
+          <path d="M 96 22 L 98 29 L 105 31 L 98 33 L 96 40 L 94 33 L 87 31 L 94 29 Z" fill="#FFFFFF"/>
+        </svg>
+      </div>
 
-/**
- * ============================================================================
- * 【Web Audio API 音效合成器】(無外部音檔，純程式碼產生魔法音效)
- * ============================================================================
- */
-class MagicSoundFX {
-  constructor() {
-    this.ctx = null;
-  }
+      <h2 class="modal-title">You found the Magic Key!</h2>
+      <p class="modal-subtitle">
+        太棒了！你幫 Floppy 集滿了 5 根黃金骨頭，開啟了牛津閱讀樹的魔法鑰匙！✨
+      </p>
 
-  init() {
-    if (!this.ctx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioContext();
-    }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
-    }
-  }
+      <button type="button" class="btn-primary-big" id="btnPlayAgain">
+        <span>🔄</span>
+        <span>再玩一次 (Play Again)</span>
+      </button>
+    </div>
+  </div>
 
-  // 魔法鑰匙閃亮音效 (快速上升琶音)
-  playMagicSparkle() {
-    this.init();
-    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C5 E5 G5 C6 E6
-    notes.forEach((freq, idx) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.07);
-      gain.gain.setValueAtTime(0.18, this.ctx.currentTime + idx * 0.07);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + idx * 0.07 + 0.35);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(this.ctx.currentTime + idx * 0.07);
-      osc.stop(this.ctx.currentTime + idx * 0.07 + 0.36);
-    });
-  }
+  <script>
+    /**
+     * ============================================================================
+     * 【單字題庫陣列】Oxford Reading Tree (ORT) Stage 1–2 啟蒙單字庫
+     * ============================================================================
+     * 方便老師與家長日後自行擴充或修改！
+     * 欄位說明：
+     * - word: 畫面上顯示的英文單字（建議 3~4 個字母的 CVC 基礎單字）
+     * - emoji: 對應的可愛圖示（可替換為任何 Emoji）
+     * - phonics: 語音朗讀時的自然發音拆解提示（幫助孩子聽出每個字母的音素）
+     * - category: 分類標籤（animal 動物角色 / object 物品自然，用於出題時避免同類過度混淆或增加變化）
+     */
+    const WORD_BANK = [
+      // 動物與角色 (Animals & Characters)
+      { word: 'dog', emoji: '🐶', phonics: 'd... o... g', category: 'animal' },
+      { word: 'cat', emoji: '🐱', phonics: 'c... a... t', category: 'animal' },
+      { word: 'pig', emoji: '🐷', phonics: 'p... i... g', category: 'animal' },
+      { word: 'fox', emoji: '🦊', phonics: 'f... o... x', category: 'animal' },
+      { word: 'hen', emoji: '🐔', phonics: 'h... e... n', category: 'animal' },
+      { word: 'bug', emoji: '🐞', phonics: 'b... u... g', category: 'animal' },
+      { word: 'dad', emoji: '👨', phonics: 'd... a... d', category: 'character' },
+      { word: 'mum', emoji: '👩', phonics: 'm... u... m', category: 'character' },
 
-  // 答對前進勝利音效
-  playSuccess() {
-    this.init();
-    const notes = [587.33, 739.99, 880.00, 1174.66]; // D5 F#5 A5 D6
-    notes.forEach((freq, idx) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.09);
-      gain.gain.setValueAtTime(0.22, this.ctx.currentTime + idx * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + idx * 0.09 + 0.4);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(this.ctx.currentTime + idx * 0.09);
-      osc.stop(this.ctx.currentTime + idx * 0.09 + 0.42);
-    });
-  }
+      // 物品與自然 (Objects & Nature)
+      { word: 'key', emoji: '🗝️', phonics: 'k... ey', category: 'object' },
+      { word: 'box', emoji: '📦', phonics: 'b... o... x', category: 'object' },
+      { word: 'hat', emoji: '🎩', phonics: 'h... a... t', category: 'object' },
+      { word: 'sun', emoji: '☀️', phonics: 's... u... n', category: 'nature' },
+      { word: 'bed', emoji: '🛏️', phonics: 'b... e... d', category: 'object' },
+      { word: 'cup', emoji: '🥤', phonics: 'c... u... p', category: 'object' },
+      { word: 'map', emoji: '🗺️', phonics: 'm... a... p', category: 'object' },
+      { word: 'bus', emoji: '🚌', phonics: 'b... u... s', category: 'object' }
+    ];
 
-  // 答錯時的柔和提示音 (不刺耳的低音雙音)
-  playGentleTryAgain() {
-    this.init();
-    const notes = [330, 277.18];
-    notes.forEach((freq, idx) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.14);
-      gain.gain.setValueAtTime(0.15, this.ctx.currentTime + idx * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + idx * 0.14 + 0.28);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(this.ctx.currentTime + idx * 0.14);
-      osc.stop(this.ctx.currentTime + idx * 0.14 + 0.3);
-    });
-  }
-}
+    /**
+     * ============================================================================
+     * 遊戲狀態管理
+     * ============================================================================
+     */
+    const TOTAL_LEVELS = 5;
+    let gameState = {
+      currentLevel: 0,       // 0 ~ 4 (共 5 關)
+      levelWords: [],        // 本局隨機抽取的 5 個目標單字物件
+      currentTarget: null,   // 當前關卡的正確答案物件
+      isTransitioning: false // 防止答對過場期間重複點擊
+    };
 
-const sfx = new MagicSoundFX();
+    // DOM 元素快取
+    const boneTrackerEl = document.getElementById('boneTracker');
+    const treasureGridEl = document.getElementById('treasureGrid');
+    const floppyAvatarEl = document.getElementById('floppyAvatar');
+    const btnRepeatAudio = document.getElementById('btnRepeatAudio');
+    const levelIndicatorEl = document.getElementById('levelIndicator');
+    const promptMessageEl = document.getElementById('promptMessage');
+    const footerHintEl = document.getElementById('footerHint');
+    const startOverlayEl = document.getElementById('startOverlay');
+    const winOverlayEl = document.getElementById('winOverlay');
 
-/**
- * ============================================================================
- * 【Web Speech API 英語語音朗讀引擎】
- * ============================================================================
- */
-function speakEnglish(text) {
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel(); // 停止前一段朗讀
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-GB'; // 牛津閱讀樹經典英式發音 (若裝置無 en-GB 會自動 fallback 至 en-US)
-  utterance.rate = 0.88;    // 適合兒童聽力與跟讀的語速
-  utterance.pitch = 1.05;
-  window.speechSynthesis.speak(utterance);
-}
+    /**
+     * ============================================================================
+     * Web Audio API 合成互動音效（無需外部 MP3 檔案）
+     * ============================================================================
+     */
+    let audioCtx = null;
 
-/**
- * ============================================================================
- * 【遊戲核心狀態與畫面渲染控制】
- * ============================================================================
- */
-let currentStageIndex = 0;
-let collectedGems = [false, false, false, false, false];
-let builtWords = []; // 關卡 4 句子重組暫存陣列
-
-// DOM 元素快取
-const stageTitleBadge = document.getElementById('stageTitleBadge');
-const stageViewport = document.getElementById('stageViewport');
-const sceneVisualEmoji = document.getElementById('sceneVisualEmoji');
-const sceneCaptionText = document.getElementById('sceneCaptionText');
-const storyTextDisplay = document.getElementById('storyTextDisplay');
-const questionPromptDisplay = document.getElementById('questionPromptDisplay');
-const interactionContainer = document.getElementById('interactionContainer');
-const readAloudBtn = document.getElementById('readAloudBtn');
-const magicKeyBtn = document.getElementById('magicKeyBtn');
-const feedbackOverlay = document.getElementById('feedbackOverlay');
-const feedbackTitle = document.getElementById('feedbackTitle');
-const feedbackMessage = document.getElementById('feedbackMessage');
-const nextStageBtn = document.getElementById('nextStageBtn');
-
-// 更新頂部 5 顆寶石進度條
-function renderGemTracker() {
-  collectedGems.forEach((isCollected, idx) => {
-    const slot = document.getElementById(`gem-${idx}`);
-    if (isCollected) {
-      slot.classList.add('collected');
-    } else {
-      slot.classList.remove('collected');
-    }
-  });
-}
-
-// 渲染當前關卡畫面
-function loadStage(index) {
-  currentStageIndex = index;
-  const stage = STORY_STAGES[index];
-  builtWords = [];
-
-  // 1. 更新頂部標題與背景漸層
-  stageTitleBadge.textContent = stage.title;
-  stageViewport.style.background = stage.bgGradient;
-  sceneVisualEmoji.textContent = stage.sceneEmoji;
-  sceneCaptionText.textContent = stage.sceneLabel;
-
-  // 2. 更新故事短文與任務提示
-  storyTextDisplay.innerHTML = stage.storyText;
-  questionPromptDisplay.textContent = stage.question;
-
-  // 3. 綁定朗讀按鈕事件
-  readAloudBtn.onclick = () => {
-    sfx.init();
-    speakEnglish(stage.readText);
-  };
-
-  // 4. 根據關卡類型渲染互動按鈕
-  interactionContainer.innerHTML = '';
-
-  if (stage.type === 'intro' || stage.type === 'ending') {
-    const grid = document.createElement('div');
-    grid.className = 'options-grid single-col';
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn-option correct';
-    btn.textContent = stage.options[0];
-    btn.onclick = () => {
-      if (stage.type === 'intro') {
-        sfx.playMagicSparkle();
-        handleStageSuccess(stage);
-      } else {
-        // 終章重新開始遊戲
-        sfx.playMagicSparkle();
-        collectedGems = [false, false, false, false, false];
-        renderGemTracker();
-        loadStage(0);
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
       }
-    };
-    grid.appendChild(btn);
-    interactionContainer.appendChild(grid);
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
 
-  } else if (stage.type === 'choice') {
-    const grid = document.createElement('div');
-    grid.className = 'options-grid';
-
-    stage.options.forEach(optionText => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn-option';
-      btn.textContent = optionText;
-
-      btn.onclick = () => {
-        if (optionText === stage.answer) {
-          btn.classList.add('correct');
-          sfx.playSuccess();
-          // 將故事句子中的底線替換為正確答案
-          storyTextDisplay.innerHTML = stage.storyText.replace('______', optionText);
-          setTimeout(() => handleStageSuccess(stage), 450);
-        } else {
-          btn.classList.add('wrong');
-          sfx.playGentleTryAgain();
-          speakEnglish('Try again!');
-          setTimeout(() => btn.classList.remove('wrong'), 600);
+    // 1. 點擊草叢的輕快沙沙/撥草聲
+    function playRustleSound() {
+      try {
+        initAudioContext();
+        const duration = 0.14;
+        const bufferSize = audioCtx.sampleRate * duration;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
         }
-      };
 
-      grid.appendChild(btn);
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1200;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start();
+      } catch (e) {
+        // 忽略不支援音訊的環境錯誤
+      }
+    }
+
+    // 2. 答對時的歡快上行鈴聲 (C5 - E5 - G5 - C6)
+    function playSuccessChime() {
+      try {
+        initAudioContext();
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.09);
+
+          gain.gain.setValueAtTime(0.001, audioCtx.currentTime + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.28, audioCtx.currentTime + idx * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.09 + 0.35);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + idx * 0.09);
+          osc.stop(audioCtx.currentTime + idx * 0.09 + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    // 3. 答錯時的溫和提示音（柔和雙音）
+    function playGentleTryAgainSound() {
+      try {
+        initAudioContext();
+        const notes = [330, 277.18];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.14);
+
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.14 + 0.25);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + idx * 0.14);
+          osc.stop(audioCtx.currentTime + idx * 0.14 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    // 4. 通關找到魔法鑰匙的慶祝號角音
+    function playMagicFanfare() {
+      try {
+        initAudioContext();
+        const melody = [
+          { f: 523.25, t: 0, d: 0.15 },
+          { f: 659.25, t: 0.15, d: 0.15 },
+          { f: 783.99, t: 0.30, d: 0.15 },
+          { f: 1046.50, t: 0.45, d: 0.45 },
+          { f: 783.99, t: 0.92, d: 0.15 },
+          { f: 1046.50, t: 1.10, d: 0.65 }
+        ];
+        melody.forEach(note => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(note.f, audioCtx.currentTime + note.t);
+
+          gain.gain.setValueAtTime(0.28, audioCtx.currentTime + note.t);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + note.t + note.d);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + note.t);
+          osc.stop(audioCtx.currentTime + note.t + note.d + 0.02);
+        });
+      } catch (e) {}
+    }
+
+    /**
+     * ============================================================================
+     * Web Speech API 英語自然發音朗讀系統
+     * ============================================================================
+     */
+    let preferredVoice = null;
+
+    function loadEnglishVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      // 優先尋找自然清晰的英式或美式英語語音（符合牛津閱讀樹氛圍）
+      preferredVoice =
+        voices.find(v => v.lang === 'en-GB' && v.name.includes('Google')) ||
+        voices.find(v => v.lang === 'en-US' && v.name.includes('Google')) ||
+        voices.find(v => v.lang.startsWith('en-GB')) ||
+        voices.find(v => v.lang.startsWith('en-US')) ||
+        voices.find(v => v.lang.startsWith('en'));
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadEnglishVoice;
+      loadEnglishVoice();
+    }
+
+    /**
+     * 朗讀英文句子
+     * @param {string} text - 要朗讀的英文文本
+     * @param {number} rate - 語速（預設 0.85 適合兒童聆聽）
+     */
+    function speakEnglish(text, rate = 0.85) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel(); // 停止前一段尚未唸完的語音
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+      utterance.lang = preferredVoice ? preferredVoice.lang : 'en-US';
+      utterance.rate = rate;
+      utterance.pitch = 1.12; // 稍微提高音調，聽起來更親切有活力
+
+      utterance.onstart = () => btnRepeatAudio.classList.add('speaking');
+      utterance.onend = () => btnRepeatAudio.classList.remove('speaking');
+      utterance.onerror = () => btnRepeatAudio.classList.remove('speaking');
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // 唸出當前題目提示（包含單字與 Phonics 拼讀）
+    function speakCurrentPrompt() {
+      if (!gameState.currentTarget) return;
+      const target = gameState.currentTarget;
+      // 例如: "Find the... dog! d... o... g, dog!"
+      const speechScript = `Find the... ${target.word}! ${target.phonics}... ${target.word}!`;
+      speakEnglish(speechScript, 0.85);
+    }
+
+    /**
+     * ============================================================================
+     * 遊戲核心邏輯與畫面渲染
+     * ============================================================================
+     */
+
+    // 陣列洗牌工具函式 (Fisher-Yates Shuffle)
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // 生成頂部 5 個黃金骨頭進度槽 SVG
+    function renderBoneTracker() {
+      boneTrackerEl.innerHTML = '';
+      for (let i = 0; i < TOTAL_LEVELS; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'bone-slot' + (i < gameState.currentLevel ? ' collected' : '');
+        slot.innerHTML = `
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M 16 20 A 8 8 0 1 0 12 34 L 12 34 A 8 8 0 1 0 22 42 L 42 42 A 8 8 0 1 0 52 34 A 8 8 0 1 0 48 20 L 42 26 L 22 26 Z"
+                  fill="#FACC15" stroke="#B45309" stroke-width="4" stroke-linejoin="round"/>
+          </svg>
+        `;
+        boneTrackerEl.appendChild(slot);
+      }
+    }
+
+    // 開始新的一局遊戲
+    function startNewGame() {
+      initAudioContext();
+      loadEnglishVoice();
+
+      // 從題庫隨機抽出 5 個不重複的目標單字
+      const shuffledBank = shuffleArray(WORD_BANK);
+      gameState.levelWords = shuffledBank.slice(0, TOTAL_LEVELS);
+      gameState.currentLevel = 0;
+      gameState.isTransitioning = false;
+
+      startOverlayEl.classList.add('hidden');
+      winOverlayEl.classList.add('hidden');
+
+      loadLevel(0);
+    }
+
+    // 載入指定關卡 (0 ~ 4)
+    function loadLevel(levelIndex) {
+      gameState.currentLevel = levelIndex;
+      gameState.currentTarget = gameState.levelWords[levelIndex];
+      gameState.isTransitioning = false;
+
+      renderBoneTracker();
+
+      // 更新文字提示
+      levelIndicatorEl.textContent = `關卡 ${levelIndex + 1} / ${TOTAL_LEVELS} ・ 聽聽看 Floppy 在找什麼？`;
+      promptMessageEl.textContent = `Find the "${gameState.currentTarget.word}"!`;
+      footerHintEl.textContent = `💡 點擊「🔊 再聽一次」可重複聆聽 "${gameState.currentTarget.word}" 的發音`;
+
+      // 挑選 2 個干擾選項（確保與目標單字不同）
+      const distractors = shuffleArray(
+        WORD_BANK.filter(item => item.word !== gameState.currentTarget.word)
+      ).slice(0, 2);
+
+      // 將正確答案與 2 個干擾項混合排列成 3 張卡片
+      const options = shuffleArray([gameState.currentTarget, ...distractors]);
+
+      renderBushCards(options);
+
+      // 稍微延遲 300ms 自動播放題目語音
+      setTimeout(() => {
+        speakCurrentPrompt();
+      }, 300);
+    }
+
+    // 渲染 3 張尋寶草叢卡片
+    function renderBushCards(options) {
+      treasureGridEl.innerHTML = '';
+
+      options.forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'bush-card';
+        card.setAttribute('aria-label', `單字卡片 ${item.word}`);
+
+        card.innerHTML = `
+          <div class="bush-top-decor"></div>
+          <div class="card-illustration">${item.emoji}</div>
+          <div class="soil-word-plate">
+            <div class="word-label">${item.word}</div>
+          </div>
+
+          <!-- 答對時彈出的黃金骨頭獎勵層 -->
+          <div class="treasure-reveal">
+            <svg viewBox="0 0 80 80" aria-hidden="true">
+              <path d="M 20 25 A 10 10 0 1 0 15 43 A 10 10 0 1 0 28 53 L 52 53 A 10 10 0 1 0 65 43 A 10 10 0 1 0 60 25 L 52 33 L 28 33 Z"
+                    fill="#FFFBEB" stroke="#B45309" stroke-width="4.5" stroke-linejoin="round"/>
+              <circle cx="24" cy="30" r="3" fill="#FACC15"/>
+              <circle cx="56" cy="30" r="3" fill="#FACC15"/>
+            </svg>
+            <span class="treasure-tag">✨ ${item.word}! ✨</span>
+          </div>
+        `;
+
+        // 支援觸控與滑鼠點擊
+        card.addEventListener('click', () => handleCardSelect(card, item));
+        treasureGridEl.appendChild(card);
+      });
+    }
+
+    // 處理孩子點擊草叢卡片的互動邏輯
+    function handleCardSelect(cardEl, selectedItem) {
+      if (gameState.isTransitioning) return;
+
+      playRustleSound();
+
+      const isCorrect = selectedItem.word === gameState.currentTarget.word;
+
+      if (isCorrect) {
+        // === 答對處理 ===
+        gameState.isTransitioning = true;
+        cardEl.classList.add('correct-found');
+
+        // 播放歡快鈴聲與 Floppy 開心跳躍動畫
+        playSuccessChime();
+        floppyAvatarEl.classList.remove('happy-jump');
+        void floppyAvatarEl.offsetWidth; // 觸發重繪以重新播放動畫
+        floppyAvatarEl.classList.add('happy-jump');
+
+        // 語音鼓勵
+        promptMessageEl.textContent = `Great job! ${selectedItem.word}!`;
+        speakEnglish(`Great job! ${selectedItem.word}!`, 0.9);
+
+        // 更新頂部進度骨頭
+        const nextLevel = gameState.currentLevel + 1;
+        gameState.currentLevel = nextLevel;
+        renderBoneTracker();
+
+        // 1.9 秒後進入下一關或顯示通關魔法鑰匙
+        setTimeout(() => {
+          floppyAvatarEl.classList.remove('happy-jump');
+          if (nextLevel >= TOTAL_LEVELS) {
+            showVictoryScreen();
+          } else {
+            loadLevel(nextLevel);
+          }
+        }, 1900);
+
+      } else {
+        // === 答錯處理（溫和鼓勵，不扣分）===
+        cardEl.classList.remove('wrong-shake');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('wrong-shake');
+
+        playGentleTryAgainSound();
+        footerHintEl.textContent = `🌱 這是 "${selectedItem.word}"，再試一次找找 "${gameState.currentTarget.word}" 喔！`;
+        speakEnglish(`Try again! Find the ${gameState.currentTarget.word}.`, 0.85);
+      }
+    }
+
+    // 顯示通關「魔法鑰匙」慶祝畫面
+    function showVictoryScreen() {
+      winOverlayEl.classList.remove('hidden');
+      playMagicFanfare();
+      setTimeout(() => {
+        speakEnglish('Hooray! You found the Magic Key!', 0.88);
+      }, 450);
+    }
+
+    /**
+     * ============================================================================
+     * 事件綁定
+     * ============================================================================
+     */
+    document.getElementById('btnStartGame').addEventListener('click', startNewGame);
+    document.getElementById('btnPlayAgain').addEventListener('click', startNewGame);
+
+    btnRepeatAudio.addEventListener('click', () => {
+      initAudioContext();
+      speakCurrentPrompt();
     });
 
-    interactionContainer.appendChild(grid);
-
-  } else if (stage.type === 'builder') {
-    renderSentenceBuilder(stage);
-  }
-
-  // 自動朗讀本關故事 (延遲 400ms 讓轉場順暢)
-  setTimeout(() => {
-    speakEnglish(stage.readText);
-  }, 400);
-}
-
-// 渲染關卡 4：句子重組互動 (Sentence Builder)
-function renderSentenceBuilder(stage) {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'sentence-builder-box';
-
-  // 已選單字放置槽
-  const slotsBox = document.createElement('div');
-  slotsBox.className = 'sentence-slots';
-  slotsBox.id = 'sentenceSlots';
-  slotsBox.innerHTML = '<span style="color:#64748b; font-size:1.1rem;">Tap the yellow word cards below 👇</span>';
-
-  // 打亂的單字按鈕池
-  const poolBox = document.createElement('div');
-  poolBox.className = 'word-tiles-pool';
-
-  stage.words.forEach((word, idx) => {
-    const tileBtn = document.createElement('button');
-    tileBtn.type = 'button';
-    tileBtn.className = 'btn-word-tile';
-    tileBtn.textContent = word;
-    tileBtn.dataset.index = idx;
-
-    tileBtn.onclick = () => {
-      sfx.init();
-      speakEnglish(word.replace('.', ''));
-      tileBtn.classList.add('used');
-      builtWords.push({ word, idx });
-      updateSentenceSlots(stage, poolBox);
-    };
-
-    poolBox.appendChild(tileBtn);
-  });
-
-  wrapper.appendChild(slotsBox);
-  wrapper.appendChild(poolBox);
-  interactionContainer.appendChild(wrapper);
-}
-
-// 更新句子重組放置槽並檢查是否完成
-function updateSentenceSlots(stage, poolBox) {
-  const slotsBox = document.getElementById('sentenceSlots');
-  slotsBox.innerHTML = '';
-
-  if (builtWords.length === 0) {
-    slotsBox.innerHTML = '<span style="color:#64748b; font-size:1.1rem;">Tap the yellow word cards below 👇</span>';
-    return;
-  }
-
-  builtWords.forEach((item, arrPos) => {
-    const chip = document.createElement('span');
-    chip.className = 'built-chip';
-    chip.textContent = item.word;
-    // 點擊已選單字可退回重選
-    chip.onclick = () => {
-      builtWords.splice(arrPos, 1);
-      const originalTile = poolBox.querySelector(`[data-index="${item.idx}"]`);
-      if (originalTile) originalTile.classList.remove('used');
-      updateSentenceSlots(stage, poolBox);
-    };
-    slotsBox.appendChild(chip);
-  });
-
-  // 當 4 個單字都選完時驗證句子
-  if (builtWords.length === stage.words.length) {
-    const userSentence = builtWords.map(i => i.word).join(' ');
-    if (userSentence === stage.answer) {
-      sfx.playSuccess();
-      setTimeout(() => handleStageSuccess(stage), 450);
-    } else {
-      sfx.playGentleTryAgain();
-      speakEnglish('Oops! Check the word order.');
-      slotsBox.style.borderColor = '#ef4444';
-      setTimeout(() => {
-        // 自動清空讓孩子重新嘗試
-        builtWords = [];
-        poolBox.querySelectorAll('.btn-word-tile').forEach(b => b.classList.remove('used'));
-        slotsBox.style.borderColor = '#60a5fa';
-        updateSentenceSlots(stage, poolBox);
-      }, 900);
-    }
-  }
-}
-
-// 處理關卡答對與寶石收集
-function handleStageSuccess(stage) {
-  if (typeof stage.rewardGemIndex === 'number') {
-    collectedGems[stage.rewardGemIndex] = true;
-    renderGemTracker();
-  }
-
-  feedbackTitle.textContent = stage.feedbackTitle;
-  feedbackMessage.textContent = stage.feedback;
-  feedbackOverlay.classList.add('show');
-  speakEnglish(stage.feedback);
-}
-
-// 點擊「繼續冒險」進入下一關
-nextStageBtn.onclick = () => {
-  sfx.playMagicSparkle();
-  feedbackOverlay.classList.remove('show');
-  if (currentStageIndex + 1 < STORY_STAGES.length) {
-    loadStage(currentStageIndex + 1);
-  }
-};
-
-// 點擊上方舞台的魔法鑰匙 SVG 也會觸發閃亮音效與朗讀
-magicKeyBtn.onclick = () => {
-  sfx.playMagicSparkle();
-  const stage = STORY_STAGES[currentStageIndex];
-  if (stage.type === 'intro') {
-    handleStageSuccess(stage);
-  } else {
-    speakEnglish(stage.readText);
-  }
-};
-
-// 初始化啟動第一關
-window.addEventListener('DOMContentLoaded', () => {
-  renderGemTracker();
-  loadStage(0);
-});
-</script>
+    // 初始化空白骨頭進度槽顯示
+    renderBoneTracker();
+  </script>
 </body>
 </html>
